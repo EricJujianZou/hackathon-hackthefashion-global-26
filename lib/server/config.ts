@@ -15,6 +15,9 @@ export const config = {
   seedDir: () => path.resolve(process.env.SEED_DIR?.trim() || "./seed"),
   publicDir: () => path.resolve(process.env.PUBLIC_DIR?.trim() || "./public"),
   clothsyKey: () => process.env.CLOTHSY_API_KEY?.trim() || "",
+  // Unset in production, so the SDK uses its default https://api.clothsyai.fabricvton.com/api/v1.
+  // The local demo story run (e2e/run-local.sh) points it at e2e/fake-clothsy.mjs.
+  clothsyBaseUrl: () => process.env.CLOTHSY_BASE_URL?.trim() || "",
   openaiModel: () => process.env.OPENAI_MODEL?.trim() || "gpt-5.5",
   ownerToken: () => process.env.OWNER_TOKEN?.trim() || "",
   perVisitor: () => intEnv("LIVE_TRYONS_PER_VISITOR", 4),

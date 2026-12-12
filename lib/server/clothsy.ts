@@ -38,7 +38,8 @@ function clients(): { client: Clothsy; accountClient: Clothsy } {
   if (!key) throw new NoClothsyKeyError();
   if (g.__preflightClothsy?.key === key) return g.__preflightClothsy;
   const opts = g.__preflightClothsyOpts ?? {};
-  const base = { apiKey: key, fetch: opts.fetch, retryDelayMs: opts.retryDelayMs } as ConstructorParameters<typeof Clothsy>[0];
+  const baseUrl = config.clothsyBaseUrl() || undefined;
+  const base = { apiKey: key, baseUrl, fetch: opts.fetch, retryDelayMs: opts.retryDelayMs } as ConstructorParameters<typeof Clothsy>[0];
   const client = new Clothsy({ ...base, timeoutMs: 60_000, maxRetries: 2 });
   // GET /account runs inside page requests, so it gets a short timeout and one retry.
   const accountClient = new Clothsy({ ...base, timeoutMs: 10_000, maxRetries: 1 });
