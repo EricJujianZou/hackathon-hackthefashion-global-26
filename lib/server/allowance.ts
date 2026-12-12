@@ -57,6 +57,19 @@ export async function getAllowance(visitor: Visitor, opts: { fresh?: boolean } =
   return { allowed: true, remaining: Math.min(creditRoom, dailyRoom, visitorRoom), owner, reason: null };
 }
 
+/**
+ * The daily and visitor caps again, with no await, so a caller can run it in the same SQLite
+ * transaction as its insert: two requests from one visitor cannot both pass the cap.
+ */
+export function requireRoomSync(visitor: Visitor, count: number): void {
+  if (visitor.owner) return;
+  const dailyRoom = config.perDay() - usedTryons(null);
+  if (dailyRoom <= 0) throw new ApiFailure(503, "daily_limit", MESSAGES.dailyLimit);
+  const visitorRoom = config.perVisitor() - usedTryons(visitor.id);
+  const room = Math.min(dailyRoom, visitorRoom);
+  if (count > room) throw new ApiFailure(403, "visitor_limit", visitorLimitMessage(Math.max(0, room)));
+}
+
 /** Throws the contract error when the visitor cannot start `count` try-ons now. */
 export async function requireAllowance(visitor: Visitor, count: number): Promise<LiveAllowance> {
   const live = await getAllowance(visitor, { fresh: true });
