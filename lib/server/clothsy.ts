@@ -12,7 +12,7 @@ interface ClothsyTestOptions {
 }
 
 const g = globalThis as unknown as {
-  __preflightClothsy?: { key: string; client: Clothsy; accountClient: Clothsy };
+  __preflightClothsy?: { key: string; baseUrl: string; client: Clothsy; accountClient: Clothsy };
   __preflightClothsyOpts?: ClothsyTestOptions;
   __preflightCredits?: { value: number; at: number };
 };
@@ -36,14 +36,22 @@ export function hasClothsyKey(): boolean {
 function clients(): { client: Clothsy; accountClient: Clothsy } {
   const key = config.clothsyKey();
   if (!key) throw new NoClothsyKeyError();
-  if (g.__preflightClothsy?.key === key) return g.__preflightClothsy;
+  // CLOTHSY_BASE_URL is unset in production, so the SDK uses its default
+  // https://api.clothsyai.fabricvton.com/api/v1. e2e/run-local.sh sets it to e2e/fake-clothsy.mjs.
+  const baseUrl = config.clothsyBaseUrl();
+  const cached = g.__preflightClothsy;
+  if (cached && cached.key === key && cached.baseUrl === baseUrl) return cached;
   const opts = g.__preflightClothsyOpts ?? {};
-  const baseUrl = config.clothsyBaseUrl() || undefined;
-  const base = { apiKey: key, baseUrl, fetch: opts.fetch, retryDelayMs: opts.retryDelayMs } as ConstructorParameters<typeof Clothsy>[0];
+  const base = {
+    apiKey: key,
+    baseUrl: baseUrl || undefined,
+    fetch: opts.fetch,
+    retryDelayMs: opts.retryDelayMs,
+  } as ConstructorParameters<typeof Clothsy>[0];
   const client = new Clothsy({ ...base, timeoutMs: 60_000, maxRetries: 2 });
   // GET /account runs inside page requests, so it gets a short timeout and one retry.
   const accountClient = new Clothsy({ ...base, timeoutMs: 10_000, maxRetries: 1 });
-  g.__preflightClothsy = { key, client, accountClient };
+  g.__preflightClothsy = { key, baseUrl, client, accountClient };
   return g.__preflightClothsy;
 }
 
