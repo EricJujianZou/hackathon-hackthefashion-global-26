@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
 import "./globals.css";
 
 // Fonts from DESIGN.md ## Tokens are declared with @font-face in globals.css
@@ -46,16 +45,17 @@ export default function RootLayout({
         {PRELOAD_FONTS.map((href) => (
           <link key={href} rel="preload" href={href} as="font" type="font/woff2" crossOrigin="" />
         ))}
-      </head>
-      <body>
-        {children}
-        {/* data-exclude-search keeps the ?owner= token out of Umami. */}
-        <Script
+        {/* A plain tag, not next/script, so the server HTML carries it.
+            data-exclude-search keeps the ?owner= token out of Umami. */}
+        <script
+          defer
           src="https://analytics.ugmi.ca/script.js"
           data-website-id={UMAMI_WEBSITE_ID}
           data-exclude-search="true"
-          strategy="afterInteractive"
         />
+      </head>
+      <body>
+        {children}
       </body>
     </html>
   );
