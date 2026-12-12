@@ -5,7 +5,7 @@
 // the retry and switch-on actions. DESIGN.md ## Screens, row 3.
 
 import Link from "next/link";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { ArrowLeft, RotateCw, TriangleAlert } from "lucide-react";
 import type { Attempt, CatalogProduct, Run, RunProduct } from "@/lib/types";
 import { liveSeconds } from "@/lib/client/elapsed";
@@ -114,23 +114,36 @@ function GarmentColumn({
       </div>
       {images.length > 1 ? (
         <ul className="thumbs">
-          {images.map((image, index) => (
-            <li key={image.id}>
-              <button
-                type="button"
-                className="thumb-btn"
-                aria-pressed={image.id === (shown?.id ?? currentId)}
-                aria-label={altFor(image.id, index)}
-                onClick={() => setShownId(image.id)}
-              >
-                <div className="well">
-                  <Photo src={image.url} alt="" width={image.width} height={image.height} />
-                </div>
-                {image.position === 0 ? <span className="mono">Main</span> : null}
-                {image.id === pickedId ? <span className="mono">Picked</span> : null}
-              </button>
-            </li>
-          ))}
+          {images.map((image, index) => {
+            // The accessible name starts with the words the button shows (WCAG 2.5.3, axe
+            // label-content-name-mismatch), so a voice command that says "Picked" finds it.
+            const marks = [image.position === 0 ? "Main" : null, image.id === pickedId ? "Picked" : null].filter(
+              (word): word is string => word !== null,
+            );
+            return (
+              <li key={image.id}>
+                <button
+                  type="button"
+                  className="thumb-btn"
+                  aria-pressed={image.id === (shown?.id ?? currentId)}
+                  aria-label={[...marks, altFor(image.id, index)].join(", ")}
+                  onClick={() => setShownId(image.id)}
+                >
+                  <div className="well">
+                    <Photo src={image.url} alt="" width={image.width} height={image.height} />
+                  </div>
+                  {marks.map((word, i) => (
+                    // The space between the words keeps "Main Picked" two words in the text
+                    // the name is compared with; a grid does not render a lone space.
+                    <Fragment key={word}>
+                      {i > 0 ? " " : null}
+                      <span className="mono">{word}</span>
+                    </Fragment>
+                  ))}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       ) : null}
     </div>

@@ -526,6 +526,14 @@ ul {
   max-width: 22rem;
 }
 
+/* Holds the Run check button's place while the visitor's allowance loads. */
+.action-wait {
+  display: grid;
+  align-content: center;
+  width: 10rem;
+  height: var(--s-12);
+}
+
 .cat-body {
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr);
@@ -720,6 +728,10 @@ div.tile {
 
   .run-action .alert {
     max-width: none;
+  }
+
+  .action-wait {
+    width: 100%;
   }
 
   .cat-body {
@@ -929,8 +941,12 @@ div.tile {
   margin-top: 1px;
 }
 
-.slot-failure span {
+/* Two lines exactly: start-aligned and capped, so the grid cannot stretch the box and show a
+   strip of a third line under the clamp. */
+.slot-failure > span {
   display: -webkit-box;
+  align-self: start;
+  max-height: 2.8em;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;

@@ -186,4 +186,42 @@ describe("Catalogue", () => {
     await user.click(link);
     expect(umami).toHaveBeenCalledWith("recorded_run_opened", undefined);
   });
+
+  it("shows the server-rendered grid at once and holds the button's place while the allowance loads", async () => {
+    let answer: (value: { status: number; body: unknown }) => void = () => {};
+    mockFetch(() => new Promise((resolve) => (answer = resolve)));
+    const { products, houseModel, pinnedRunId } = catalogExample;
+    render(<CatalogueScreen initial={{ products, houseModel, pinnedRunId }} />);
+
+    // Products and the house model are on the first render, before the fetch answers.
+    expect(screen.getAllByRole("button", { pressed: true })).toHaveLength(products.length);
+    expect(screen.getByRole("img", { name: "Reference model" })).toBeTruthy();
+    const wait = screen.getByRole("status");
+    expect(wait.className).toBe("action-wait");
+    expect(wait.textContent).toContain("Loading");
+    expect(screen.queryByRole("button", { name: "Run check" })).toBeNull();
+
+    answer({ status: 200, body: catalogExample });
+    expect(await screen.findByRole("button", { name: "Run check" })).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getAllByRole("button", { pressed: true })).toHaveLength(products.length);
+  });
+
+  it("keeps the server-rendered grid and offers a retry when the allowance fails", async () => {
+    let fail = true;
+    mockFetch(() =>
+      fail
+        ? { status: 500, body: apiError("server_error", "Something broke on our side. Try again in a minute.") }
+        : { status: 200, body: catalogExample },
+    );
+    const user = userEvent.setup();
+    const { products, houseModel, pinnedRunId } = catalogExample;
+    render(<CatalogueScreen initial={{ products, houseModel, pinnedRunId }} />);
+
+    expect(await screen.findByText("Something broke on our side. Try again in a minute.")).toBeTruthy();
+    expect(screen.getAllByRole("button", { pressed: true })).toHaveLength(products.length);
+    fail = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: "Run check" })).toBeTruthy();
+  });
 });

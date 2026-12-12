@@ -44,6 +44,18 @@ function Alert({ children }: { children: React.ReactNode }) {
   );
 }
 
+function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <>
+      <Alert>{message}</Alert>
+      <button type="button" className="text-link" onClick={onRetry}>
+        <RotateCw size={16} strokeWidth={1.75} aria-hidden="true" />
+        Try again
+      </button>
+    </>
+  );
+}
+
 function ProductTile({
   product,
   included,
@@ -169,7 +181,19 @@ function ModelPanel({
   );
 }
 
-export function CatalogueScreen() {
+/** The part of GET /api/catalog that is the same for every visitor; the page renders it on the server. */
+export type CatalogBase = Pick<CatalogResponse, "products" | "houseModel" | "pinnedRunId">;
+
+function LoadingLine({ className }: { className: string }) {
+  return (
+    <div className={className} role="status">
+      <div className="bar is-active" aria-hidden="true" />
+      <span className="visually-hidden">Loading</span>
+    </div>
+  );
+}
+
+export function CatalogueScreen({ initial = null }: { initial?: CatalogBase | null }) {
   const router = useRouter();
   const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -199,8 +223,9 @@ export function CatalogueScreen() {
     if (consentOpen) consentRef.current?.focus();
   }, [consentOpen]);
 
-  const model = visitorModel ?? catalog?.houseModel ?? null;
-  const included = catalog ? catalog.products.filter((p) => !excluded.has(p.id)).map((p) => p.id) : [];
+  const base: CatalogBase | null = catalog ?? initial;
+  const model = visitorModel ?? base?.houseModel ?? null;
+  const included = base ? base.products.filter((p) => !excluded.has(p.id)).map((p) => p.id) : [];
 
   const toggle = (id: string) => {
     setRunError(null);
@@ -268,6 +293,12 @@ export function CatalogueScreen() {
         </>
       );
     }
+  } else if (base && loadError) {
+    action = <LoadError message={loadError} onRetry={() => void load()} />;
+  } else if (base) {
+    // The grid is already on screen; only the visitor's allowance is still loading. The
+    // placeholder has the button's height, so the button takes its place without a jump.
+    action = <LoadingLine className="action-wait" />;
   }
 
   return (
@@ -283,7 +314,7 @@ export function CatalogueScreen() {
         {action ? <div className="run-action">{action}</div> : null}
       </div>
 
-      {catalog ? (
+      {base ? (
         <div className="cat-body">
           <ModelPanel
             model={model}
@@ -293,7 +324,7 @@ export function CatalogueScreen() {
             consentRef={consentRef}
           />
           <ul className="products">
-            {catalog.products.map((product) => (
+            {base.products.map((product) => (
               <ProductTile
                 key={product.id}
                 product={product}
@@ -305,17 +336,10 @@ export function CatalogueScreen() {
         </div>
       ) : loadError ? (
         <div className="page-error">
-          <Alert>{loadError}</Alert>
-          <button type="button" className="text-link" onClick={() => void load()}>
-            <RotateCw size={16} strokeWidth={1.75} aria-hidden="true" />
-            Try again
-          </button>
+          <LoadError message={loadError} onRetry={() => void load()} />
         </div>
       ) : (
-        <div className="loading" role="status">
-          <div className="bar is-active" aria-hidden="true" />
-          <span className="visually-hidden">Loading</span>
-        </div>
+        <LoadingLine className="loading" />
       )}
 
       <p className="cat-foot soft">Product photos are AI-generated for this demo.</p>
