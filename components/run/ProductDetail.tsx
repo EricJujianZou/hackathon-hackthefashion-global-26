@@ -91,7 +91,11 @@ function GarmentColumn({
 }: Pick<ProductDetailProps, "product" | "catalogProduct" | "imageUrl">) {
   const images = catalogProduct?.images ?? [];
   const currentId = lastAttempt(product)?.imageId ?? product.pick?.imageId ?? null;
-  const [shownId, setShownId] = useState<string | null>(currentId);
+  // A thumb choice holds only for the attempt it was made on: after a retry with the next
+  // photo, the big photo follows the photo the new try-on used.
+  const [choice, setChoice] = useState<{ base: string | null; id: string | null }>({ base: currentId, id: currentId });
+  const shownId = choice.base === currentId ? choice.id : currentId;
+  const setShownId = (id: string) => setChoice({ base: currentId, id });
   const shown = images.find((image) => image.id === shownId);
   const src = shown?.url ?? garmentUrl(product, imageUrl);
   const pickedId = product.pick?.imageId ?? null;
