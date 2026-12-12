@@ -57,7 +57,8 @@ async function openFromStrip(name: string): Promise<void> {
 
 async function backToLineup(): Promise<void> {
   await page.getByRole('link', { name: 'Back to the lineup' }).click();
-  await expect(page.getByRole('img', { name: 'Reference model' })).toBeVisible();
+  // exact: the try-on images are named "AI-made try-on of <product> on the reference model".
+  await expect(page.getByRole('img', { name: 'Reference model', exact: true })).toBeVisible();
   await expect(slot('The Weekender')).toBeVisible();
 }
 
@@ -168,14 +169,14 @@ test('1. The viewer sees a demo store\'s catalogue of 12 products as flat tiles,
   await consent.check();
   await expect(photoInput).toBeEnabled();
   await photoInput.setInputFiles(REFERENCE_PHOTO);
-  await expect(page.getByRole('img', { name: 'Reference model' })).toBeVisible(SLOW);
+  await expect(page.getByRole('img', { name: 'Reference model', exact: true })).toBeVisible(SLOW);
   await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
 
   // All 12 still included; Run check opens the run.
   await expect(page.getByRole('listitem').getByRole('button', { pressed: true })).toHaveCount(12);
   await page.getByRole('button', { name: 'Run check' }).click();
   await expect(page).toHaveURL(/\/runs\/[^/?]+$/, SLOW);
-  await expect(page.getByRole('img', { name: 'Reference model' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Reference model', exact: true })).toBeVisible();
   await expect(page.getByRole('listitem')).toHaveCount(12);
   for (const name of PRODUCT_NAMES) {
     await expect(slot(name)).toBeVisible();
