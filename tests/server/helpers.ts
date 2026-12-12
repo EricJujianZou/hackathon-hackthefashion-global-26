@@ -123,6 +123,7 @@ export function setupEnv(opts: { key?: boolean } = {}): TestEnv {
   delete process.env.LIVE_TRYONS_PER_VISITOR;
   delete process.env.LIVE_TRYONS_PER_DAY;
   delete process.env.CREDIT_FLOOR;
+  delete process.env.CLOTHSY_BASE_URL;
   if (opts.key === false) delete process.env.CLOTHSY_API_KEY;
   else process.env.CLOTHSY_API_KEY = "test-clothsy-key";
   const clothsy = fakeClothsy();
