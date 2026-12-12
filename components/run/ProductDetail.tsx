@@ -252,23 +252,29 @@ function Actions({
 
   return (
     <div className="actions">
-      {product.retry ? (
-        <div className="action-row">
-          <button
-            type="button"
-            className="btn btn-accent"
-            aria-busy={retrying || undefined}
-            disabled={retrying}
-            onClick={() => onRetry(product)}
-          >
-            <RotateCw size={20} strokeWidth={1.75} aria-hidden="true" />
-            <span className="btn-label">{retryLabel(product)}</span>
-          </button>
-          {product.retry.costsCredit ? <span className="mono soft">1 credit</span> : null}
+      {product.retry || retryError ? (
+        // Under 1024px this block is a bar fixed to the bottom, like Run check on the Catalogue,
+        // so the one main action of the view is on the first screen.
+        <div className="retry-action">
+          {product.retry ? (
+            <div className="action-row">
+              <button
+                type="button"
+                className="btn btn-accent"
+                aria-busy={retrying || undefined}
+                disabled={retrying}
+                onClick={() => onRetry(product)}
+              >
+                <RotateCw size={20} strokeWidth={1.75} aria-hidden="true" />
+                <span className="btn-label">{retryLabel(product)}</span>
+              </button>
+              {product.retry.costsCredit ? <span className="mono soft">1 credit</span> : null}
+            </div>
+          ) : null}
+          {retrying ? <div className="bar is-active" aria-hidden="true" /> : null}
+          {retryError ? <Alert>{retryError}</Alert> : null}
         </div>
       ) : null}
-      {retrying ? <div className="bar is-active" aria-hidden="true" /> : null}
-      {retryError ? <Alert>{retryError}</Alert> : null}
       {canToggle ? (
         <button
           type="button"

@@ -997,7 +997,8 @@ div.tile {
 
 .detail-cols {
   display: grid;
-  grid-template-columns: 5fr 5fr 4fr;
+  /* The result column is the widest, so the result is the focal point (DESIGN.md checklist 6). */
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 4fr);
   gap: var(--s-8) var(--s-6);
   margin-top: var(--s-6);
 }
@@ -1256,6 +1257,37 @@ div.tile {
 
 .run-head {
   flex-wrap: wrap;
+}
+
+.retry-action {
+  display: grid;
+  gap: var(--s-2);
+}
+
+@media (max-width: 1023.98px) {
+  .detail:has(.retry-action) {
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+  }
+
+  .retry-action {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+    padding: var(--s-3) calc(var(--gutter) + env(safe-area-inset-right))
+      calc(var(--s-3) + env(safe-area-inset-bottom)) calc(var(--gutter) + env(safe-area-inset-left));
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+  }
+
+  .retry-action .action-row {
+    flex-wrap: nowrap;
+  }
+
+  .retry-action .btn {
+    flex: 1;
+  }
 }
 
 /* ---------- Reduced motion ---------- */
