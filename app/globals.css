@@ -1,6 +1,54 @@
 /* Tokens from DESIGN.md ## Tokens. No other font, colour, radius or shadow value is used below. */
 
+/* Fonts from DESIGN.md ## Tokens, self-hosted from the Fontsource packages
+   (latin subset) so that the computed family names are the real ones. */
+
+@font-face {
+  font-family: "Hubot Sans";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
+  src: url("/fonts/hubot-sans-latin-wdth-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Hanken Grotesk";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/fonts/hanken-grotesk-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url("/fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
+  --font-display: "Hubot Sans", "Hanken Grotesk", sans-serif;
+  --font-body: "Hanken Grotesk", sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
+
   /* Colours, light (default even when the OS prefers dark; DESIGN.md checklist 19) */
   --ground: #f6f6f6;
   --panel: #ffffff;
@@ -15,7 +63,13 @@
   --fix: #9a6400;
   --fail: #b30000;
 
-  /* Type: next/font sets --font-display, --font-body and --font-mono on <html> */
+  /* Marks drawn on a photo well. The wells stay #f6f6f6 in dark mode
+     (DESIGN.md gotchas), so these keep the light ink values in both themes. */
+  --on-well: #0a0a0a;
+  --on-well-soft: #4a4a4a;
+  --on-well-ink: #ffffff;
+
+  /* Type */
   --size-body: 1rem;
   --size-secondary: 0.9375rem;
   --size-small: 0.8125rem;
@@ -417,7 +471,14 @@ ul {
   inset: 0;
   display: grid;
   place-items: center;
-  color: #0a0a0a;
+  color: var(--on-well);
+}
+
+.well > .bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
 }
 
 /* ---------- Catalogue ---------- */
@@ -618,8 +679,8 @@ div.tile {
   place-items: center;
   width: 24px;
   height: 24px;
-  background: #0a0a0a;
-  color: #ffffff;
+  background: var(--on-well);
+  color: var(--on-well-ink);
   transition: background-color var(--dur-ui) var(--ease-ui);
 }
 
@@ -628,7 +689,7 @@ div.tile {
 }
 
 .tile:hover .plus {
-  background: #4a4a4a;
+  background: var(--on-well-soft);
 }
 
 .cat-foot {
@@ -1146,6 +1207,55 @@ div.tile {
   .thumb-btn {
     width: 48px;
   }
+}
+
+/* ---------- Shared states ---------- */
+
+.checking {
+  display: grid;
+  gap: var(--s-2);
+  font-size: var(--size-secondary);
+}
+
+.run-action .run-bar {
+  justify-self: stretch;
+}
+
+.page-error {
+  display: grid;
+  justify-items: start;
+  gap: var(--s-3);
+  padding: var(--s-8) 0;
+}
+
+.run-error {
+  margin-top: var(--s-4);
+}
+
+.cat-foot {
+  font-size: var(--size-secondary);
+}
+
+.btn:disabled {
+  background: var(--line);
+  color: var(--ink-faint);
+  cursor: not-allowed;
+}
+
+.btn:disabled:hover .btn-label {
+  text-decoration: none;
+}
+
+.btn[aria-busy="true"]:disabled {
+  cursor: progress;
+}
+
+.run-title {
+  text-wrap: balance;
+}
+
+.run-head {
+  flex-wrap: wrap;
 }
 
 /* ---------- Reduced motion ---------- */
