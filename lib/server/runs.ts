@@ -69,6 +69,23 @@ export function viewableRun(id: string, visitor: Visitor): { run: RunRow; model:
   return { run, model };
 }
 
+/**
+ * Loads a product the visitor may retry or toggle, or throws the contract error:
+ * 404 not_found, 403 pinned_run (a visitor on the recorded run), 403 forbidden.
+ */
+export function editableProduct(
+  runId: string,
+  productId: string,
+  visitor: Visitor,
+): { run: RunRow; model: ModelRow; row: RunProductRow; attempts: AttemptRow[] } {
+  const { run, model } = viewableRun(runId, visitor);
+  const row = productRow(run.id, productId);
+  if (!row) throw new ApiFailure(404, "not_found", MESSAGES.productNotFound);
+  if (run.pinned && !visitor.owner) throw new ApiFailure(403, "pinned_run", MESSAGES.pinnedRun);
+  if (!canEdit(run, visitor)) throw new ApiFailure(403, "forbidden", MESSAGES.forbidden);
+  return { run, model, row, attempts: attemptRows(run.id, productId) };
+}
+
 export function productRows(runId: string): RunProductRow[] {
   return getDb().prepare("SELECT * FROM run_products WHERE run_id = ? ORDER BY position").all(runId) as RunProductRow[];
 }
