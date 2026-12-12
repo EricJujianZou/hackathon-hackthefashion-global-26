@@ -74,7 +74,8 @@ async function pickedPhotoAndTitle(name: string): Promise<string> {
   const picked = page.getByRole('button').filter({ hasText: 'Picked' });
   await expect(picked).toBeVisible(SLOW);
   await expect(picked).not.toContainText('Main');
-  await expect(picked).toHaveAccessibleName(new RegExp(`^${escapeRegExp(name)}, `));
+  // A thumbnail's name starts with the words it shows ("Picked, <product>, <photo kind>").
+  await expect(picked).toHaveAccessibleName(new RegExp(`^Picked, ${escapeRegExp(name)}, `));
   await expect(picked).not.toHaveAccessibleName(/flat lay|close-up|lifestyle/);
   await expect(page.getByRole('button').filter({ hasText: 'Main' })).not.toContainText('Picked');
   const title = page.getByRole('heading', { level: 1, name }).locator('xpath=following-sibling::p[1]');
@@ -253,7 +254,10 @@ test('3. The lineup of the reference model fills three products at a time. Each 
 
   // The failed try-on says the credit came back and offers a retry.
   const failed = slot('Sunday Dot Dress');
+  // The slot shows a short line ("Try-on failed. Credit returned.") and keeps the server's
+  // full message as hidden text for screen readers.
   await expect(failed).toContainText('Your credit has been returned.', SLOW);
+  await expect(failed.getByText(/credit returned/i)).toBeVisible();
   await expect(failed.getByRole('button', { name: /Try again/ })).toBeVisible();
 });
 
