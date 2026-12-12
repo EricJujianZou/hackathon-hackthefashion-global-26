@@ -249,10 +249,16 @@ export class TryonQueue {
     }
     const openKeys = new Set([...open.map(attemptKey), ...this.starting]);
     let room = LIMITS.tryonConcurrency - openKeys.size;
-    if (room <= 0 || this.pausedForCredits) return;
     const waiting = db
       .prepare("SELECT * FROM attempts WHERE status = 'pending' AND started_at IS NULL ORDER BY rowid")
       .all() as AttemptRow[];
+    if (this.pausedForCredits) {
+      // Out of credits: a try-on that reaches the slot queue now fails at once, so no run waits
+      // for credits that may not come back.
+      for (const a of waiting) if (!this.starting.has(attemptKey(a))) this.failAttempt(a, MESSAGES.noCredits, "credits");
+      return;
+    }
+    if (room <= 0) return;
     for (const a of waiting) {
       if (room <= 0) break;
       if (this.starting.has(attemptKey(a))) continue;
@@ -459,6 +465,13 @@ export class TryonQueue {
     if (err instanceof NoClothsyKeyError) {
       this.failAttempt(a, MESSAGES.noKey, "tryon");
       return;
+    }
+    if (err instanceof ValidationError) {
+      // Any other 4xx at start can mean Clothsy no longer knows a cached image id (for example
+      // after an expiry); drop both cached ids so the retry uploads the photos again.
+      const run = db.prepare("SELECT model_id FROM runs WHERE id = ?").get(a.run_id) as { model_id: string } | undefined;
+      if (run) db.prepare("UPDATE models SET clothsy_image_id = NULL, clothsy_image_expires_at = NULL WHERE id = ?").run(run.model_id);
+      db.prepare("DELETE FROM garment_uploads WHERE image_id = ?").run(a.image_id);
     }
     this.failAttempt(a, friendlyMessage(err), "tryon");
   }
