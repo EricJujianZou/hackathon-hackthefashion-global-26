@@ -1,22 +1,23 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { Hanken_Grotesk, Hubot_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 
-// Fonts from ARCH.md ## Stack. The frontend-builder owns this file after the scaffold.
+// Fonts from DESIGN.md ## Tokens. Hubot Sans loads with its width axis so the
+// display title can use "wdth" 112 and the wordmark "wdth" 125.
 const hubotSans = Hubot_Sans({
-  variable: "--font-hubot-sans",
+  variable: "--font-display",
   subsets: ["latin"],
   axes: ["wdth"],
 });
 
 const hankenGrotesk = Hanken_Grotesk({
-  variable: "--font-hanken-grotesk",
+  variable: "--font-body",
   subsets: ["latin"],
 });
 
 const plexMono = IBM_Plex_Mono({
-  variable: "--font-plex-mono",
+  variable: "--font-mono",
   subsets: ["latin"],
   weight: ["400", "500"],
 });
@@ -28,8 +29,20 @@ const UMAMI_WEBSITE_ID = "153f0e9d-b28d-402d-af3c-05013ec0cbb7";
 export const metadata: Metadata = {
   title: "Try-On Preflight",
   description:
-    "Test Clothsy AI try-on on every product before shoppers see it: pick the right photo, run the try-ons, flag each result that changed the garment.",
+    "Test Clothsy AI try-on on every product before shoppers see it, and flag each result that changed the garment.",
+  icons: { icon: "/icon.svg" },
 };
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
+// Light is the default even when the OS prefers dark (DESIGN.md checklist 19).
+// This runs before paint so a saved dark choice does not flash light first.
+const THEME_SCRIPT =
+  "try{if(localStorage.getItem('pf-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}";
 
 export default function RootLayout({
   children,
@@ -37,8 +50,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={`${hubotSans.variable} ${hankenGrotesk.variable} ${plexMono.variable}`}>
+    <html
+      lang="en"
+      className={`${hubotSans.variable} ${hankenGrotesk.variable} ${plexMono.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
+      <body>
         {children}
         {/* data-exclude-search keeps the ?owner= token out of Umami. */}
         <Script
