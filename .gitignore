@@ -1,0 +1,38 @@
+# dependencies
+node_modules/
+/.pnp
+.pnp.*
+
+# testing
+/coverage
+e2e/node_modules/
+e2e/test-results/
+e2e/results.json
+playwright-report/
+
+# next.js
+/.next/
+.next/
+/out/
+/build
+
+# runtime data: SQLite file, visitor photos, try-on results
+/data/
+data/*.db
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+
+# env files: secrets stay on the devbox, only the example is committed
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts

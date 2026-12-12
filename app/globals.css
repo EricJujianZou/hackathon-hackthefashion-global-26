@@ -1,0 +1,10 @@
+/* Placeholder from the scaffold. The frontend-builder replaces this file with the DESIGN.md tokens. */
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-hanken-grotesk), system-ui, sans-serif;
+}

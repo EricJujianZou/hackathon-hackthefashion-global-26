@@ -1,0 +1,42 @@
+{
+  "name": "try-on-preflight",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "vitest run",
+    "check:secrets": "next build && ! grep -rqE \"clothsy_live_|CLOTHSY_API_KEY\" .next/static",
+    "e2e": "cd e2e && npx playwright test"
+  },
+  "dependencies": {
+    "better-sqlite3": "13.2.0",
+    "clothsy-ai": "0.1.1",
+    "lucide-react": "1.91.0",
+    "next": "15.5.29",
+    "openai": "7.74.0",
+    "react": "19.1.10",
+    "react-dom": "19.1.10",
+    "server-only": "0.0.1",
+    "sharp": "0.35.6",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3",
+    "@playwright/test": "1.66.0",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "22.20.8",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "^9",
+    "eslint-config-next": "15.5.29",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
