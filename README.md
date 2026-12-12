@@ -4,7 +4,7 @@ Try-On Preflight lets an online clothing store test Clothsy AI try-on on every p
 
 Track: Try-On Commerce (HackTheFashion Global'26).
 
-> Status: scaffold. The API routes return the example responses from the API contract with the header `x-stub: 1` until the backend is built. The sections below on the Clothsy API, consent and limits are filled in as the build goes on.
+Status: built. Every API route and screen works. Live try-ons need `CLOTHSY_API_KEY`; without it the catalogue offers the recorded run, once one is pinned with `npm run pin`.
 
 ## Run
 
@@ -23,7 +23,10 @@ curl -fsS http://127.0.0.1:3000/api/health
 ```bash
 ./test.sh               # type check and unit and route tests (vitest), no credits spent
 npm run e2e             # demo story (Playwright) against BASE_URL, needs a running product
+e2e/run-local.sh        # demo story against a local build and a fake Clothsy API (e2e/fake-clothsy.mjs)
 ```
+
+`e2e/run-local.sh` needs `OWNER_TOKEN` and `OPENAI_API_KEY` in `.env`, and no Clothsy key: it sets `CLOTHSY_BASE_URL` to the fake, which fails the first Sunday Dot Dress try-on and returns the person photo unchanged for the first City Trench and Harbour Tee try-ons. The photo checks, picks and result checks still call OpenAI.
 
 ## Built with AI tools
 
