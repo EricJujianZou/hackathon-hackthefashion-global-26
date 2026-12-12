@@ -73,6 +73,22 @@ describe("Product detail", () => {
     expect(screen.getByRole("link", { name: "Back to the lineup" }).getAttribute("href")).toBe(`/runs/${RUN_ID}`);
   });
 
+  it("names each photo thumbnail starting with the words it shows", async () => {
+    serve();
+    const { container } = render(<RunScreen id={RUN_ID} />);
+
+    await screen.findByRole("heading", { level: 1, name: "Sunday Dot Dress" });
+    const thumbs = [...container.querySelectorAll<HTMLButtonElement>(".thumb-btn")];
+    expect(thumbs.map((thumb) => thumb.getAttribute("aria-label"))).toEqual([
+      "Main, Picked, Sunday Dot Dress, ghost mannequin photo",
+      "Sunday Dot Dress, photo 2",
+    ]);
+    // The shown words keep a space between them, so the name contains them in order.
+    expect(thumbs[0].textContent).toBe("Main Picked");
+    expect(thumbs[1].textContent).toBe("");
+    expect(screen.getByRole("button", { name: /^Main, Picked, / }).getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("retries with the next photo, shows its credit cost and tracks the click", async () => {
     const umami = mockUmami();
     const fetchMock = serve(runExample, (url, method) =>

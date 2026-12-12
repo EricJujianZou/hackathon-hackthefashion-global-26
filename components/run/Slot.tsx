@@ -9,7 +9,7 @@ import { forwardRef } from "react";
 import { RotateCw, TriangleAlert } from "lucide-react";
 import type { Attempt, RunProduct } from "@/lib/types";
 import { doneSeconds, liveSeconds } from "@/lib/client/elapsed";
-import { STAGE_WORD, resultAlt, showsBar } from "@/lib/client/labels";
+import { STAGE_WORD, resultAlt, showsBar, slotFailureLine } from "@/lib/client/labels";
 import { Photo } from "@/components/Photo";
 import { VerdictStatus } from "./Verdict";
 
@@ -69,13 +69,30 @@ function aiMadeLine(attempt: Attempt | undefined): string | null {
 function SlotLines({ product, offset, now, retryError }: Pick<SlotProps, "product" | "offset" | "now" | "retryError">) {
   const attempt = lastAttempt(product);
 
-  if (product.stage === "failed" || retryError) {
+  if (retryError) {
     return (
-      <span className="slot-failure" role={retryError ? "alert" : undefined}>
+      <span className="slot-failure" role="alert">
         <TriangleAlert size={16} strokeWidth={1.75} aria-hidden="true" />
-        <span className={retryError ? "slot-error" : undefined}>
-          {retryError ?? product.failureMessage ?? STAGE_WORD.failed}
-        </span>
+        <span className="slot-error">{retryError}</span>
+      </span>
+    );
+  }
+
+  if (product.stage === "failed") {
+    // The slot shows a two-line version; screen readers and Product detail get the full message.
+    const full = product.failureMessage ?? STAGE_WORD.failed;
+    const short = slotFailureLine(product);
+    return (
+      <span className="slot-failure">
+        <TriangleAlert size={16} strokeWidth={1.75} aria-hidden="true" />
+        {short === full ? (
+          <span>{full}</span>
+        ) : (
+          <span>
+            <span aria-hidden="true">{short}</span>
+            <span className="visually-hidden">{full}</span>
+          </span>
+        )}
       </span>
     );
   }

@@ -63,3 +63,22 @@ export function retryLabel(product: RunProduct): string {
 export function resultAlt(name: string): string {
   return `AI-made try-on of ${name} on the reference model`;
 }
+
+/**
+ * The failure of a lineup slot in at most two short lines; Product detail shows the full
+ * message. The key fact comes first: what failed, then whether the credit came back.
+ */
+export function slotFailureLine(product: RunProduct): string {
+  const message = product.failureMessage?.trim() ?? "";
+  switch (product.retry?.kind) {
+    case "pick":
+      return "Photo pick failed. Retry is free.";
+    case "check":
+      return "Check failed. Retry is free.";
+    case "tryon":
+      if (/credit has been returned/i.test(message)) return "Try-on failed. Credit returned.";
+      break;
+  }
+  const first = message.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? message;
+  return first || STAGE_WORD.failed;
+}

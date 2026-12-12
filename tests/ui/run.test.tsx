@@ -89,6 +89,24 @@ describe("Run", () => {
     expect(retry.textContent).toContain("1 credit");
   });
 
+  it("shortens a failed try-on to two lines on the slot and keeps the full message for screen readers", async () => {
+    const run = copy(runExample);
+    const tee = run.products[2];
+    tee.stage = "failed";
+    tee.failureMessage = "That try-on did not finish. Your credit has been returned.";
+    tee.attempts[0].status = "failed";
+    tee.retry = { kind: "tryon", costsCredit: true };
+    serve(run);
+    const { container } = render(<RunScreen id={RUN_ID} />);
+
+    const shown = await screen.findByText("Try-on failed. Credit returned.");
+    expect(shown.getAttribute("aria-hidden")).toBe("true");
+    const full = screen.getByText("That try-on did not finish. Your credit has been returned.");
+    expect(full.className).toBe("visually-hidden");
+    const slot = container.querySelector<HTMLElement>('[data-product="harbour-tee"]')!;
+    expect(slot.contains(shown) && slot.contains(full)).toBe(true);
+  });
+
   it("marks the recorded run and hides retries from visitors", async () => {
     const run = copy(runExample);
     run.pinned = true;
