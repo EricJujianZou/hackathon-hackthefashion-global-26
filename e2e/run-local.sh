@@ -39,6 +39,10 @@ FAKE_PID=$!
 
 stop() {
   pkill -f "next start -p $P" 2>/dev/null || true
+  # The next-server child renames its process, so also stop whatever still listens on the port.
+  for pid in $(ss -ltnpH "sport = :$P" 2>/dev/null | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u); do
+    kill "$pid" 2>/dev/null || true
+  done
   kill "$FAKE_PID" 2>/dev/null || true
 }
 [ -n "${KEEP:-}" ] || trap stop EXIT
