@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try-On Preflight: design choices</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hubot+Sans:wdth,wght@75..125,200..900&family=Hanken+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script defer src="https://analytics.ugmi.ca/script.js" data-website-id="153f0e9d-b28d-402d-af3c-05013ec0cbb7" data-exclude-search="true"></script>
+<style>
+  :root {
+    --ground: #f6f6f6;
+    --panel: #ffffff;
+    --well: #f6f6f6;
+    --ink: #0a0a0a;
+    --ink-soft: #4a4a4a;
+    --ink-faint: #6b6b6b;
+    --accent: #383D96;
+    --accent-ink: #ffffff;
+    --pass: #1F7A3A;
+    --fix: #9A6400;
+    --fail: #B30000;
+    --display: "Hubot Sans", "Hanken Grotesk", sans-serif;
+    --body: "Hanken Grotesk", "Hubot Sans", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+    --sort: 600ms cubic-bezier(0.19, 1, 0.22, 1);
+    --ui: 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--ground); color: var(--ink); overflow: hidden; }
+  body { font-family: var(--body); -webkit-font-smoothing: antialiased; caret-color: transparent; user-select: none; }
+  body.idle, body.idle * { cursor: none; }
+  img { display: block; }
+
+  /* 16:9 stage, 1920 x 1080 units, scaled to the window */
+  .stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  .slide {
+    position: absolute; inset: 0; padding: 104px 128px 120px;
+    display: flex; flex-direction: column;
+    opacity: 0; visibility: hidden; transition: opacity 250ms cubic-bezier(0.16, 1, 0.3, 1), visibility 0s 250ms;
+    overflow: hidden;
+  }
+  .slide.is-active { opacity: 1; visibility: visible; transition: opacity 250ms cubic-bezier(0.16, 1, 0.3, 1); }
+  h1, h2 {
+    font-family: var(--display); font-weight: 800; font-variation-settings: "wdth" 112;
+    font-size: 124px; line-height: 1.0; letter-spacing: -0.02em; text-wrap: balance; max-width: 15ch;
+  }
+  .num {
+    position: absolute; right: 128px; bottom: 56px;
+    font-family: var(--body); font-weight: 500; font-size: 28px; color: var(--ink-faint);
+    font-variant-numeric: tabular-nums;
+  }
+  .icon { width: 1em; height: 1em; flex: none; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Slide 1: the lineup on one baseline */
+  .lineup { margin-top: auto; display: grid; grid-template-columns: repeat(6, 1fr); gap: 28px; align-items: end; }
+  .figure .well { aspect-ratio: 3 / 4; background: var(--well); display: flex; align-items: flex-end; justify-content: center; }
+  .figure img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+  .figure p { margin-top: 18px; font-size: 30px; font-weight: 500; }
+
+  /* Slide 2: the re-sort */
+  .sort { margin-top: auto; position: relative; height: 470px; }
+  .slot { position: absolute; left: 0; bottom: 0; width: 212px; }
+  .slot .well { aspect-ratio: 3 / 4; background: var(--panel); display: flex; align-items: flex-end; }
+  .slot img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+  .slot p { margin-top: 18px; display: flex; align-items: center; gap: 12px; font-size: 30px; font-weight: 600; }
+  .sort.is-sorted .slot { transition: transform var(--sort); }
+  .pass { color: var(--pass); }
+  .fix { color: var(--fix); }
+  .fail { color: var(--fail); }
+
+  /* Slide 3: one blue */
+  .colour { margin-top: auto; display: flex; align-items: flex-end; gap: 120px; }
+  .btn-big {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 136px; padding: 0 72px; background: var(--accent); color: var(--accent-ink);
+    font-family: var(--body); font-weight: 600; font-size: 52px; border: 0; border-radius: 0;
+  }
+  .plus-tile { width: 300px; }
+  .plus-tile .well { position: relative; aspect-ratio: 3 / 4; background: var(--panel); }
+  .plus-tile img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+  .plus-tile .plus { position: absolute; right: 16px; bottom: 16px; width: 48px; height: 48px; background: var(--ink); color: var(--ground); display: flex; align-items: center; justify-content: center; font-size: 34px; }
+  .plus-tile p { margin-top: 18px; font-size: 30px; font-weight: 500; }
+  .verdicts { display: flex; flex-direction: column; gap: 28px; padding-bottom: 8px; }
+  .verdicts p { display: flex; align-items: center; gap: 16px; font-size: 44px; font-weight: 600; }
+
+  /* Slide 4: mono for what the machine wrote */
+  .s-type { flex-direction: row; gap: 112px; }
+  .s-type .left { flex: 1; display: flex; flex-direction: column; }
+  .faces { margin-top: auto; display: flex; flex-direction: column; gap: 14px; font-size: 32px; color: var(--ink-soft); }
+  .faces .d { font-family: var(--display); font-weight: 800; font-variation-settings: "wdth" 112; color: var(--ink); }
+  .faces .b { font-family: var(--body); font-weight: 500; color: var(--ink); }
+  .faces .m { font-family: var(--mono); color: var(--ink); }
+  .card { width: 560px; align-self: flex-end; }
+  .card .well { aspect-ratio: 3 / 4; height: 560px; width: 420px; background: var(--panel); }
+  .card img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+  .card .name { margin-top: 22px; font-size: 34px; font-weight: 500; }
+  .card .title { margin-top: 10px; font-family: var(--mono); font-size: 28px; line-height: 1.35; color: var(--ink-soft); max-width: 26ch; }
+  .card .made { margin-top: 10px; font-family: var(--mono); font-size: 26px; color: var(--ink-faint); }
+
+  /* Slide 5: a reason instead of a score */
+  .reason { margin-top: auto; max-width: 1500px; }
+  .reason .verdict { display: flex; align-items: center; gap: 22px; font-size: 64px; font-weight: 600; color: var(--fix); }
+  .reason .why { margin-top: 28px; font-size: 76px; line-height: 1.1; font-weight: 500; letter-spacing: -0.01em; }
+
+  /* Slide 6: close */
+  .s-close { justify-content: flex-end; }
+  .s-close .url { font-size: 52px; font-weight: 500; color: var(--ink); text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 12px; }
+  .s-close h2 { margin-top: 48px; font-variation-settings: "wdth" 125; font-size: 236px; line-height: 0.92; max-width: none; letter-spacing: -0.03em; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .slide, .slide.is-active, .sort.is-sorted .slot { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+
+  <section class="slide" aria-label="Slide 1">
+    <h1>One person wearing the whole store</h1>
+    <div class="lineup">
+      <div class="figure"><div class="well"><img src="https://hackthefashion-global-26.ericzou.dev/catalog/sunday-dot-2.jpg" alt="Sunday Dot Dress on a model"></div><p>Sunday Dot Dress</p></div>
+      <div class="figure"><div class="well"><img src="https://hackthefashion-global-26.ericzou.dev/catalog/city-trench-1.jpg" alt="City Trench on a model"></div><p>City Trench</p></div>
+      <div class="figure"><div class="well"><img src="https://hackthefashion-global-26.ericzou.dev/catalog/veil-blouse-2.jpg" alt="Veil Blouse on a model"></div><p>Veil Blouse</p></div>
+      <div class="figure"><div class="well"><img src="https://hackthefashion-global-26.ericzou.dev/catalog/tidal-skirt-1.jpg" alt="Tidal Wrap Skirt on a model"></div><p>Tidal Wrap Skirt</p></div>
+      <div class="figure"><div class="well"><img src="https://hackthefashion-global-26.ericzou.dev/catalog/alpine-puffer-2.jpg" alt="Alpine Puffer on a model"></div><p>Alpine Puffer</p></div>
+      <div class="figure"><div class="well"><img src="https://hackthefashion-global-26.ericzou.dev/catalog/rosa-slip-2.jpg" alt="Rosa Slip Dress on a model"></div><p>Rosa Slip Dress</p></div>
+    </div>
+    <span class="num">1</span>
+  </section>
+
+  <section class="slide" aria-label="Slide 2">
+    <h2>Ready moves to the left</h2>
+    <div class="sort" id="sort">
+      <div class="slot" data-v="fix"><div class="well"><img src="https://hackthefashion-global-26.ericzou.dev/catalog/weekender-2.jpg" alt=""></div><p class="fix"><svg class="icon" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>Fix image</p></div>
+      <div class="slot" data-v="pass"><div class="well"><img src="https://hackthefashion-global-26.ericzou.dev/catalog/marlow-cardigan-1.jpg" alt=""></div><p class="pass"><svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Ready</p></div>
+      <div class="slot" data-v="fail"><div class="well"><img src="https://hackthefashion-global-26.ericzou.dev/catalog/harbour-tee-3.jpg" alt=""></div><p class="fail"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>Leave off</p></div>
+      <div class="slot" data-v="pass"><div class="well"><img src="https://hackthefashion-global-26.ericzou.dev/catalog/ridge-jeans-1.jpg" alt=""></div><p class="pass"><svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Ready</p></div>
+      <div class="slot" data-v="fix"><div class="well"><img src="https://hackthefashion-global-26.ericzou.dev/catalog/sunday-dot-1.jpg" alt=""></div><p class="fix"><svg class="icon" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>Fix image</p></div>
+      <div class="slot" data-v="pass"><div class="well"><img src="https://hackthefashion-global-26.ericzou.dev/catalog/picnic-gingham-1.jpg" alt=""></div><p class="pass"><svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Ready</p></div>
+      <div class="slot" data-v="pass"><div class="well"><img src="https://hackthefashion-global-26.ericzou.dev/catalog/alpine-puffer-1.jpg" alt=""></div><p class="pass"><svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Ready</p></div>
+    </div>
+    <span class="num">2</span>
+  </section>
+
+  <section class="slide" aria-label="Slide 3">
+    <h2>The only blue is the next step</h2>
+    <div class="colour">
+      <div class="plus-tile"><div class="well"><img src="https://hackthefashion-global-26.ericzou.dev/catalog/city-trench-2.jpg" alt="City Trench product photo"><span class="plus"><svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span></div><p>City Trench</p></div>
+      <span class="btn-big">Run check</span>
+      <div class="verdicts">
+        <p class="pass"><svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Ready</p>
+        <p class="fix"><svg class="icon" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>Fix image</p>
+        <p class="fail"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>Leave off</p>
+      </div>
+    </div>
+    <span class="num">3</span>
+  </section>
+
+  <section class="slide s-type" aria-label="Slide 4">
+    <div class="left">
+      <h2>AI output is set in mono</h2>
+      <div class="faces">
+        <p><span class="d">Hubot Sans</span> for titles</p>
+        <p><span class="b">Hanken Grotesk</span> for reading</p>
+        <p><span class="m">IBM Plex Mono</span> for AI output</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="well"><img src="https://hackthefashion-global-26.ericzou.dev/catalog/weekender-2.jpg" alt="The Weekender product photo"></div>
+      <p class="name">The Weekender</p>
+      <p class="title">Navy and white striped cotton long-sleeve shirt</p>
+      <p class="made">AI-made</p>
+    </div>
+    <span class="num">4</span>
+  </section>
+
+  <section class="slide" aria-label="Slide 5">
+    <h2>A reason, never a score</h2>
+    <div class="reason">
+      <p class="verdict"><svg class="icon" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>Fix image</p>
+      <p class="why">Stripes came out as a plain navy shirt</p>
+    </div>
+    <span class="num">5</span>
+  </section>
+
+  <section class="slide s-close" aria-label="Slide 6">
+    <a class="url" href="https://hackthefashion-global-26.ericzou.dev/">hackthefashion-global-26.ericzou.dev</a>
+    <h2>Try-On Preflight</h2>
+    <span class="num">6</span>
+  </section>
+
+</main>
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const slides = [...document.querySelectorAll('.slide')];
+  const sort = document.getElementById('sort');
+  const slots = [...sort.querySelectorAll('.slot')];
+  const rank = { pass: 0, fix: 1, fail: 2 };
+  const STEP = 212 + 28;
+  let current = 0;
+  let sortTimer = 0;
+
+  function fit() {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    stage.style.transform = `translate(${(innerWidth - 1920 * s) / 2}px, ${(innerHeight - 1080 * s) / 2}px) scale(${s})`;
+  }
+
+  function place(order) {
+    order.forEach((el, i) => { el.style.transform = `translateX(${i * STEP}px)`; });
+  }
+
+  function playSort() {
+    clearTimeout(sortTimer);
+    sort.classList.remove('is-sorted');
+    place(slots);
+    void sort.offsetWidth;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    sortTimer = setTimeout(() => {
+      if (!reduce) sort.classList.add('is-sorted');
+      place([...slots].sort((a, b) => rank[a.dataset.v] - rank[b.dataset.v]));
+    }, reduce ? 0 : 900);
+  }
+
+  function show(i) {
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, k) => s.classList.toggle('is-active', k === current));
+    if (current === 1) playSort();
+    if (location.hash !== `#${current + 1}`) history.replaceState(null, '', `#${current + 1}`);
+  }
+
+  addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); show(current + 1); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); show(current - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+  });
+  addEventListener('click', (e) => {
+    if (e.target.closest('a')) return;
+    show(current + (e.clientX < innerWidth / 3 ? -1 : 1));
+  });
+
+  let idle = 0;
+  addEventListener('mousemove', () => {
+    document.body.classList.remove('idle');
+    clearTimeout(idle);
+    idle = setTimeout(() => document.body.classList.add('idle'), 1500);
+  });
+
+  addEventListener('resize', fit);
+  fit();
+  place(slots);
+  show(Math.max(0, (parseInt(location.hash.slice(1), 10) || 1) - 1));
+})();
+</script>
+</body>
+</html>
