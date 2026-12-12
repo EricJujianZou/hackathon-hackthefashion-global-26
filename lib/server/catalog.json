@@ -1,0 +1,286 @@
+{
+  "products": [
+    {
+      "id": "weekender",
+      "name": "The Weekender",
+      "images": [
+        {
+          "id": "weekender-1",
+          "url": "/catalog/weekender-1.jpg",
+          "position": 0,
+          "width": 1024,
+          "height": 1536
+        },
+        {
+          "id": "weekender-2",
+          "url": "/catalog/weekender-2.jpg",
+          "position": 1,
+          "width": 1024,
+          "height": 1536
+        },
+        {
+          "id": "weekender-3",
+          "url": "/catalog/weekender-3.jpg",
+          "position": 2,
+          "width": 1024,
+          "height": 1536
+        }
+      ]
+    },
+    {
+      "id": "sunday-dot",
+      "name": "Sunday Dot Dress",
+      "images": [
+        {
+          "id": "sunday-dot-1",
+          "url": "/catalog/sunday-dot-1.jpg",
+          "position": 0,
+          "width": 1024,
+          "height": 1536
+        },
+        {
+          "id": "sunday-dot-2",
+          "url": "/catalog/sunday-dot-2.jpg",
+          "position": 1,
+          "width": 1024,
+          "height": 1536
+        }
+      ]
+    },
+    {
+      "id": "harbour-tee",
+      "name": "Harbour Tee",
+      "images": [
+        {
+          "id": "harbour-tee-1",
+          "url": "/catalog/harbour-tee-1.jpg",
+          "position": 0,
+          "width": 1024,
+          "height": 1536
+        },
+        {
+          "id": "harbour-tee-2",
+          "url": "/catalog/harbour-tee-2.jpg",
+          "position": 1,
+          "width": 1024,
+          "height": 1536
+        },
+        {
+          "id": "harbour-tee-3",
+          "url": "/catalog/harbour-tee-3.jpg",
+          "position": 2,
+          "width": 1024,
+          "height": 1536
+        }
+      ]
+    },
+    {
+      "id": "marlow-cardigan",
+      "name": "Marlow Cardigan",
+      "images": [
+        {
+          "id": "marlow-cardigan-1",
+          "url": "/catalog/marlow-cardigan-1.jpg",
+          "position": 0,
+          "width": 1024,
+          "height": 1536
+        },
+        {
+          "id": "marlow-cardigan-2",
+          "url": "/catalog/marlow-cardigan-2.jpg",
+          "position": 1,
+          "width": 1024,
+          "height": 1536
+        },
+        {
+          "id": "marlow-cardigan-3",
+          "url": "/catalog/marlow-cardigan-3.jpg",
+          "position": 2,
+          "width": 1024,
+          "height": 1536
+        }
+      ]
+    },
+    {
+      "id": "tidal-skirt",
+      "name": "Tidal Wrap Skirt",
+      "images": [
+        {
+          "id": "tidal-skirt-1",
+          "url": "/catalog/tidal-skirt-1.jpg",
+          "position": 0,
+          "width": 1024,
+          "height": 1536
+        },
+        {
+          "id": "tidal-skirt-2",
+          "url": "/catalog/tidal-skirt-2.jpg",
+          "position": 1,
+          "width": 1024,
+          "height": 1536
+        }
+      ]
+    },
+    {
+      "id": "veil-blouse",
+      "name": "Veil Blouse",
+      "images": [
+        {
+          "id": "veil-blouse-1",
+          "url": "/catalog/veil-blouse-1.jpg",
+          "position": 0,
+          "width": 1024,
+          "height": 1536
+        },
+        {
+          "id": "veil-blouse-2",
+          "url": "/catalog/veil-blouse-2.jpg",
+          "position": 1,
+          "width": 1024,
+          "height": 1536
+        },
+        {
+          "id": "veil-blouse-3",
+          "url": "/catalog/veil-blouse-3.jpg",
+          "position": 2,
+          "width": 1024,
+          "height": 1536
+        }
+      ]
+    },
+    {
+      "id": "city-trench",
+      "name": "City Trench",
+      "images": [
+        {
+          "id": "city-trench-1",
+          "url": "/catalog/city-trench-1.jpg",
+          "position": 0,
+          "width": 1024,
+          "height": 1536
+        },
+        {
+          "id": "city-trench-2",
+          "url": "/catalog/city-trench-2.jpg",
+          "position": 1,
+          "width": 1024,
+          "height": 1536
+        },
+        {
+          "id": "city-trench-3",
+          "url": "/catalog/city-trench-3.jpg",
+          "position": 2,
+          "width": 1024,
+          "height": 1536
+        }
+      ]
+    },
+    {
+      "id": "ridge-jeans",
+      "name": "Ridge Straight Jeans",
+      "images": [
+        {
+          "id": "ridge-jeans-1",
+          "url": "/catalog/ridge-jeans-1.jpg",
+          "position": 0,
+          "width": 1024,
+          "height": 1536
+        },
+        {
+          "id": "ridge-jeans-2",
+          "url": "/catalog/ridge-jeans-2.jpg",
+          "position": 1,
+          "width": 1024,
+          "height": 1536
+        }
+      ]
+    },
+    {
+      "id": "picnic-gingham",
+      "name": "Picnic Gingham Shirt",
+      "images": [
+        {
+          "id": "picnic-gingham-1",
+          "url": "/catalog/picnic-gingham-1.jpg",
+          "position": 0,
+          "width": 1024,
+          "height": 1536
+        },
+        {
+          "id": "picnic-gingham-2",
+          "url": "/catalog/picnic-gingham-2.jpg",
+          "position": 1,
+          "width": 1024,
+          "height": 1536
+        }
+      ]
+    },
+    {
+      "id": "alpine-puffer",
+      "name": "Alpine Puffer",
+      "images": [
+        {
+          "id": "alpine-puffer-1",
+          "url": "/catalog/alpine-puffer-1.jpg",
+          "position": 0,
+          "width": 1024,
+          "height": 1536
+        },
+        {
+          "id": "alpine-puffer-2",
+          "url": "/catalog/alpine-puffer-2.jpg",
+          "position": 1,
+          "width": 1024,
+          "height": 1536
+        },
+        {
+          "id": "alpine-puffer-3",
+          "url": "/catalog/alpine-puffer-3.jpg",
+          "position": 2,
+          "width": 1024,
+          "height": 1536
+        }
+      ]
+    },
+    {
+      "id": "coast-linen",
+      "name": "Coast Linen Trousers",
+      "images": [
+        {
+          "id": "coast-linen-1",
+          "url": "/catalog/coast-linen-1.jpg",
+          "position": 0,
+          "width": 1024,
+          "height": 1536
+        },
+        {
+          "id": "coast-linen-2",
+          "url": "/catalog/coast-linen-2.jpg",
+          "position": 1,
+          "width": 1024,
+          "height": 1536
+        }
+      ]
+    },
+    {
+      "id": "rosa-slip",
+      "name": "Rosa Slip Dress",
+      "images": [
+        {
+          "id": "rosa-slip-1",
+          "url": "/catalog/rosa-slip-1.jpg",
+          "position": 0,
+          "width": 1024,
+          "height": 1536
+        },
+        {
+          "id": "rosa-slip-2",
+          "url": "/catalog/rosa-slip-2.jpg",
+          "position": 1,
+          "width": 1024,
+          "height": 1536
+        }
+      ]
+    }
+  ]
+}

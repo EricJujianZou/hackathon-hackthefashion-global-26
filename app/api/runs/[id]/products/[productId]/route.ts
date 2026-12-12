@@ -1,78 +1,29 @@
-// Stub from ARCH.md ## API contract. The backend-builder replaces it.
-// It returns the contract example with the header x-stub: 1.
-
 import type { UpdateProductResponse } from "@/lib/types";
+import { getDb } from "@/lib/server/db";
+import { ApiFailure, MESSAGES } from "@/lib/server/errors";
+import { handle, json, readJson } from "@/lib/server/http";
+import { editableProduct, loadProduct } from "@/lib/server/runs";
 
-const example = {
-  "product": {
-    "productId": "harbour-tee",
-    "name": "Harbour Tee",
-    "mainImageUrl": "/catalog/harbour-tee-1.jpg",
-    "stage": "done",
-    "pick": {
-      "imageId": "harbour-tee-3",
-      "mainKind": "close_up",
-      "pickedKind": "ghost_mannequin",
-      "replacedMain": true,
-      "category": "top",
-      "tryonTitle": "Off-white cotton crew-neck T-shirt with a printed red wave graphic",
-      "rankedImageIds": [
-        "harbour-tee-3"
-      ]
-    },
-    "attempts": [
-      {
-        "attempt": 1,
-        "imageId": "harbour-tee-3",
-        "status": "success",
-        "startedAt": "2026-12-20T15:43:05.870Z",
-        "elapsedMs": 23310,
-        "resultUrl": "/api/files/results/run_7Kq2Xw9pLm4z/harbour-tee-1.jpg",
-        "verdict": "leave_off",
-        "reason": "The wave graphic moved to the sleeve",
-        "attributes": [
-          {
-            "name": "colour",
-            "status": "match",
-            "note": "Off-white kept"
-          },
-          {
-            "name": "pattern",
-            "status": "mismatch",
-            "note": "Graphic moved from the chest to the left sleeve"
-          },
-          {
-            "name": "neckline",
-            "status": "match",
-            "note": "Crew neck"
-          },
-          {
-            "name": "sleeves",
-            "status": "match",
-            "note": "Short sleeves"
-          },
-          {
-            "name": "length",
-            "status": "match",
-            "note": "Hip length"
-          },
-          {
-            "name": "details",
-            "status": "unclear",
-            "note": "Hem stitching too small to see"
-          }
-        ],
-        "failureMessage": null
-      }
-    ],
-    "verdict": "leave_off",
-    "reason": "The wave graphic moved to the sleeve",
-    "enabled": false,
-    "failureMessage": null,
-    "retry": null
-  }
-} satisfies UpdateProductResponse;
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
-export async function PATCH() {
-  return Response.json(example, { status: 200, headers: { "x-stub": "1" } });
+const badBody = new ApiFailure(400, "bad_request", MESSAGES.sendEnabled);
+
+// PATCH /api/runs/{id}/products/{productId}: switches a finished product on or off for the
+// export. Whoever may edit the run may switch on a product with any verdict.
+export async function PATCH(req: Request, ctx: { params: Promise<{ id: string; productId: string }> }) {
+  return handle(req, async (visitor) => {
+    const { id, productId } = await ctx.params;
+    const body = await readJson(req, badBody);
+    const enabled = body && typeof body === "object" ? (body as { enabled?: unknown }).enabled : undefined;
+    if (typeof enabled !== "boolean") throw badBody;
+
+    const { run, row } = editableProduct(id, productId, visitor);
+    if (row.stage !== "done") throw new ApiFailure(409, "not_finished", MESSAGES.notFinished);
+    getDb()
+      .prepare("UPDATE run_products SET enabled = ? WHERE run_id = ? AND product_id = ?")
+      .run(enabled ? 1 : 0, run.id, productId);
+    const res: UpdateProductResponse = { product: loadProduct(run.id, productId)! };
+    return json(res);
+  });
 }

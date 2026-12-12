@@ -1,91 +1,90 @@
-// Stub from ARCH.md ## API contract. The backend-builder replaces it.
-// It returns the contract example with the header x-stub: 1.
+import type { RetryKind, RetryResponse } from "@/lib/types";
+import { requireAllowance, requireRoomSync } from "@/lib/server/allowance";
+import { getDb } from "@/lib/server/db";
+import { ApiFailure, MESSAGES } from "@/lib/server/errors";
+import { handle, json, readJson } from "@/lib/server/http";
+import { getQueue } from "@/lib/server/queue";
+import {
+  addAttempt,
+  attemptRows,
+  editableProduct,
+  loadProduct,
+  productRow,
+  refreshRunStatus,
+  retryFor,
+  storedPick,
+  unusedImageIds,
+} from "@/lib/server/runs";
 
-import type { RetryResponse } from "@/lib/types";
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
-const example = {
-  "product": {
-    "productId": "sunday-dot",
-    "name": "Sunday Dot Dress",
-    "mainImageUrl": "/catalog/sunday-dot-1.jpg",
-    "stage": "waiting",
-    "pick": {
-      "imageId": "sunday-dot-1",
-      "mainKind": "ghost_mannequin",
-      "pickedKind": "ghost_mannequin",
-      "replacedMain": false,
-      "category": "dress",
-      "tryonTitle": "Black midi dress with small white polka dots",
-      "rankedImageIds": [
-        "sunday-dot-1",
-        "sunday-dot-2"
-      ]
-    },
-    "attempts": [
-      {
-        "attempt": 1,
-        "imageId": "sunday-dot-1",
-        "status": "success",
-        "startedAt": "2026-12-20T15:42:39.010Z",
-        "elapsedMs": 26050,
-        "resultUrl": "/api/files/results/run_7Kq2Xw9pLm4z/sunday-dot-1.jpg",
-        "verdict": "fix_image",
-        "reason": "Dots came out as a plain black dress",
-        "attributes": [
-          {
-            "name": "colour",
-            "status": "match",
-            "note": "Black kept"
-          },
-          {
-            "name": "pattern",
-            "status": "mismatch",
-            "note": "White dots missing"
-          },
-          {
-            "name": "neckline",
-            "status": "match",
-            "note": "Round neck"
-          },
-          {
-            "name": "sleeves",
-            "status": "match",
-            "note": "Short sleeves"
-          },
-          {
-            "name": "length",
-            "status": "match",
-            "note": "Mid-calf"
-          },
-          {
-            "name": "details",
-            "status": "match",
-            "note": "Tie belt kept"
-          }
-        ],
-        "failureMessage": null
-      },
-      {
-        "attempt": 2,
-        "imageId": "sunday-dot-2",
-        "status": "pending",
-        "startedAt": null,
-        "elapsedMs": null,
-        "resultUrl": null,
-        "verdict": null,
-        "reason": null,
-        "attributes": [],
-        "failureMessage": null
-      }
-    ],
-    "verdict": "fix_image",
-    "reason": "Dots came out as a plain black dress",
-    "enabled": false,
-    "failureMessage": null,
-    "retry": null
+const badBody = new ApiFailure(400, "bad_request", "Send imageId as a photo id, or no body.");
+const noRetry = () => new ApiFailure(409, "no_retry", MESSAGES.noRetry);
+const noImageLeft = () => new ApiFailure(409, "no_image_left", MESSAGES.noImageLeft);
+
+/** The photo a next_image retry uses: the requested one when unused, else the next unused one in rank order. */
+function nextImage(runId: string, productId: string, requested: string | undefined): string {
+  const row = productRow(runId, productId);
+  const unused = row ? unusedImageIds(storedPick(row), attemptRows(runId, productId)) : [];
+  if (requested !== undefined) {
+    if (!unused.includes(requested)) throw noImageLeft();
+    return requested;
   }
-} satisfies RetryResponse;
+  if (unused.length === 0) throw noImageLeft();
+  return unused[0];
+}
 
-export async function POST() {
-  return Response.json(example, { status: 202, headers: { "x-stub": "1" } });
+// POST /api/runs/{id}/products/{productId}/retry: runs the step that retry.kind names and
+// returns at once; the queue does the work.
+//   pick        the photo pick again, no credit
+//   tryon       a new attempt with the same photo, 1 credit
+//   check       the stored result checked again, no credit
+//   next_image  a new attempt with the next unused photo in rankedImageIds, 1 credit
+export async function POST(req: Request, ctx: { params: Promise<{ id: string; productId: string }> }) {
+  return handle(req, async (visitor) => {
+    const { id, productId } = await ctx.params;
+    const body = await readJson(req, badBody, {});
+    if (!body || typeof body !== "object" || Array.isArray(body)) throw badBody;
+    const requested = (body as { imageId?: unknown }).imageId;
+    if (requested !== undefined && typeof requested !== "string") throw badBody;
+
+    const { run, row, attempts } = editableProduct(id, productId, visitor);
+    const retry = retryFor(row, attempts);
+    if (!retry) throw noRetry();
+    if (retry.kind === "next_image") nextImage(run.id, productId, requested);
+    if (retry.costsCredit) await requireAllowance(visitor, 1);
+
+    // Checked again with no await in between, so two quick presses start one retry, not two.
+    const db = getDb();
+    db.transaction(() => {
+      const fresh = productRow(run.id, productId);
+      const freshAttempts = attemptRows(run.id, productId);
+      const again = fresh ? retryFor(fresh, freshAttempts) : null;
+      if (!fresh || !again || again.kind !== retry.kind) throw noRetry();
+      if (again.costsCredit) requireRoomSync(visitor, 1);
+      const kind: RetryKind = again.kind;
+      if (kind === "pick") {
+        db.prepare(
+          `UPDATE run_products SET stage = 'queued', pick_json = NULL, failed_step = NULL, failure_message = NULL
+           WHERE run_id = ? AND product_id = ?`,
+        ).run(run.id, productId);
+      } else if (kind === "check") {
+        db.prepare(
+          "UPDATE run_products SET stage = 'checking', failed_step = NULL, failure_message = NULL WHERE run_id = ? AND product_id = ?",
+        ).run(run.id, productId);
+      } else if (kind === "tryon") {
+        const last = freshAttempts[freshAttempts.length - 1];
+        const imageId = last?.image_id ?? storedPick(fresh)?.imageId;
+        if (!imageId) throw noRetry();
+        addAttempt(run.id, productId, imageId);
+      } else {
+        addAttempt(run.id, productId, nextImage(run.id, productId, requested));
+      }
+      refreshRunStatus(run.id);
+    })();
+    getQueue().kick();
+    const res: RetryResponse = { product: loadProduct(run.id, productId)! };
+    return json(res, 202);
+  });
 }
