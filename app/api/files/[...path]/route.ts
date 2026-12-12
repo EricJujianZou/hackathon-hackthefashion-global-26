@@ -1,19 +1,18 @@
-// Stub from ARCH.md ## API contract. The backend-builder replaces it.
-// It returns the contract example with the header x-stub: 1.
+import { handle } from "@/lib/server/http";
+import { servedFile } from "@/lib/server/serve";
 
-// The contract returns the stored file bytes; the stub returns a 1 x 1 grey JPEG for any path.
-const pixel = Buffer.from(
-  "/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAT/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AKwAf//Z",
-  "base64",
-);
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
-export async function GET() {
-  return new Response(pixel, {
-    status: 200,
-    headers: {
-      "Content-Type": "image/jpeg",
-      "Cache-Control": "private, max-age=86400, immutable",
-      "x-stub": "1",
-    },
+// GET /api/files/{path}: stored model photos and try-on results from DATA_DIR. Result bytes
+// are sent exactly as stored, so the AI label metadata from Clothsy stays in the file.
+export async function GET(req: Request, ctx: { params: Promise<{ path: string[] }> }) {
+  return handle(req, async (visitor) => {
+    const { path } = await ctx.params;
+    const file = servedFile(path ?? [], new URL(req.url).pathname, visitor);
+    return new Response(new Uint8Array(file.bytes), {
+      status: 200,
+      headers: { "Content-Type": file.contentType, "Cache-Control": "private, max-age=86400, immutable" },
+    });
   });
 }
